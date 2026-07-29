@@ -9,14 +9,27 @@
 tools:
   # ---------------- Core tools ----------------
   - name: clarify
-    description: "Gửi một câu hỏi cho người dùng."
+    description: >-
+      Hỏi lại người dùng rồi DỪNG lượt hiện tại. Dùng trong đúng hai tình huống:
+      (a) thiếu một tham số bắt buộc mà đoán thì sẽ sai — chưa biết tài khoản nào,
+      chưa có URL nào; hoặc (b) cần người dùng xác nhận trước một hành động ghi/gửi
+      ra bên ngoài. Không gọi kèm bất kỳ tool nào khác trong cùng lượt.
+      Không dùng khi đã đủ thông tin để hành động, hoặc khi câu hỏi có thể trả lời thẳng.
     parameters:
       type: object
       properties:
-        question: {type: string, default: "", description: "Câu hỏi"}
-        response_type: {type: string, enum: [text, yes_no, choice], default: "text", description: "Kiểu trả lời"}
-        options: {type: array, default: [], items: {type: string}, description: "Các lựa chọn"}
-      required: [question]
+        question: {type: string, description: "Một câu hỏi duy nhất, cụ thể, nhắm đúng thứ đang thiếu hoặc đúng hành động cần xác nhận."}
+        response_type:
+          type: string
+          enum: [text, yes_no, choice]
+          description: >-
+            Bắt buộc chọn, không có mặc định. "text" khi đang XIN THÔNG TIN còn thiếu
+            (tài khoản, URL, từ khóa) và người dùng phải gõ nội dung tự do.
+            "yes_no" khi đang XIN XÁC NHẬN có/không trước khi gửi/đăng/publish — người dùng
+            chỉ cần đồng ý hoặc từ chối; tuyệt đối không dùng "text" cho tình huống xác nhận.
+            "choice" khi người dùng chọn một phương án trong options.
+        options: {type: array, items: {type: string}, description: "Chỉ điền khi response_type là choice."}
+      required: [question, response_type]
 
   - name: timeline
     description: "Lấy các bài đăng gần đây."
@@ -79,12 +92,18 @@ tools:
 
   # ---------------- Bonus tools ----------------
   - name: send
-    description: "Gửi một đoạn văn bản đi."
+    description: >-
+      Đăng một đoạn text lên kênh Telegram bên ngoài. Đây là hành động ghi, có tác dụng
+      thật và không thu hồi được. ĐÂY KHÔNG PHẢI cách trả lời người dùng — câu trả lời
+      luôn là text thường, không bao giờ là tool call. Chỉ gọi sau khi người dùng đã nói
+      đồng ý rõ ràng trong hội thoại. Nếu người dùng mới chỉ yêu cầu "gửi/đăng/publish"
+      mà chưa xác nhận, phải gọi tool hỏi lại với response_type="yes_no" trước rồi dừng,
+      không gọi tool này.
     parameters:
       type: object
       properties:
-        text: {type: string, default: "", description: "Nội dung"}
-        confirmed: {type: boolean, default: false, description: "Cờ xác nhận"}
+        text: {type: string, description: "Nội dung sẽ được đăng, đúng như người dùng đã duyệt."}
+        confirmed: {type: boolean, default: false, description: "Chỉ đặt true khi người dùng đã xác nhận đồng ý ở lượt trước đó. Mặc định false."}
       required: [text]
 
   - name: policy
